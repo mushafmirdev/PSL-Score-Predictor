@@ -1,0 +1,17 @@
+# Virtual environment
+mushaf/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# ML model files (optional if large)
+*.pkl
+*.h5
+
+# System files
+.DS_Store
+Thumbs.db

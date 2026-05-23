@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSL Score Predictor</title>
+    <style>
+        :root {
+            --green-950: #0b2d1a;
+            --green-900: #0f3a22;
+            --green-800: #14522f;
+            --green-700: #1d6b3f;
+            --green-600: #2f8a52;
+            --green-100: #e7f5eb;
+            --white: #ffffff;
+            --text: #173524;
+            --muted: #5f7668;
+            --border: rgba(20, 48, 31, 0.12);
+            --shadow: 0 18px 48px rgba(11, 45, 26, 0.14);
+            --overlay: rgba(9, 32, 18, 0.44);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(47, 138, 82, 0.16), transparent 28%),
+                radial-gradient(circle at top right, rgba(29, 107, 63, 0.12), transparent 26%),
+                linear-gradient(180deg, #f7fbf8 0%, #eef7f0 100%);
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.26;
+            background-image:
+                linear-gradient(rgba(20, 48, 31, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(20, 48, 31, 0.05) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(circle at center, black 42%, transparent 100%);
+        }
+
+        .page {
+            position: relative;
+            width: min(1160px, calc(100% - 24px));
+            margin: 0 auto;
+            padding: 16px 0 36px;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 12px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            color: var(--white);
+            background: linear-gradient(135deg, var(--green-700), var(--green-600));
+            box-shadow: 0 12px 24px rgba(47, 138, 82, 0.24);
+            flex: 0 0 auto;
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand-text strong {
+            display: block;
+            color: var(--green-950);
+            font-size: 0.98rem;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            display: block;
+            color: var(--muted);
+            font-size: 0.82rem;
+            margin-top: 2px;
+        }
+
+        .icon-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--green-900);
+            cursor: pointer;
+            box-shadow: 0 10px 22px rgba(11, 45, 26, 0.08);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .icon-button:hover {
+            transform: translateY(-1px);
+            border-color: rgba(47, 138, 82, 0.24);
+            box-shadow: 0 14px 26px rgba(11, 45, 26, 0.12);
+        }
+
+        .hamburger {
+            width: 18px;
+            height: 12px;
+            position: relative;
+        }
+
+        .hamburger span {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            border-radius: 999px;
+            background: currentColor;
+            transition: transform 0.2s ease, top 0.2s ease, opacity 0.2s ease;
+        }
+
+        .hamburger span:nth-child(1) { top: 0; }
+        .hamburger span:nth-child(2) { top: 5px; }
+        .hamburger span:nth-child(3) { top: 10px; }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.3fr 0.7fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            animation: rise-in 0.72s ease both;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 24px 58px rgba(11, 45, 26, 0.18);
+            border-color: rgba(47, 138, 82, 0.2);
+        }
+
+        .hero-main,
+        .hero-side,
+        .form-card,
+        .result-card {
+            padding: 22px;
+        }
+
+        .hero-main {
+            animation-delay: 0.04s;
+        }
+
+        .hero-side {
+            animation-delay: 0.12s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(47, 138, 82, 0.1);
+            color: var(--green-700);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green-600);
+            box-shadow: 0 0 0 6px rgba(47, 138, 82, 0.12);
+        }
+
+        h1 {
+            margin: 14px 0 10px;
+            font-size: clamp(2.1rem, 4.3vw, 4rem);
+            line-height: 0.98;
+            letter-spacing: -0.04em;
+            color: var(--green-950);
+        }
+
+        .hero-main p,
+        .sub,
+        .hint,
+        .note,
+        .meta li,
+        .stat span,
+        .status-label,
+        .sidebar-copy,
+        .sidebar-list li {
+            color: var(--muted);
+        }
+
+        .hero-main p {
+            margin: 0;
+            max-width: 72ch;
+            line-height: 1.72;
+        }
+
+        .chips {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .chip {
+            border-radius: 16px;
+            padding: 12px;
+            background: var(--green-100);
+            border: 1px solid rgba(47, 138, 82, 0.14);
+            text-align: center;
+            font-size: 0.92rem;
+        }
+
+        .chip strong {
+            color: var(--green-800);
+        }
+
+        .hero-side::after {
+            content: "";
+            position: absolute;
+            right: -14px;
+            bottom: -28px;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(47, 138, 82, 0.14), transparent 66%);
+            animation: drift 7s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .status {
+            border-radius: 16px;
+            padding: 14px;
+            background: linear-gradient(180deg, rgba(47, 138, 82, 0.12), rgba(47, 138, 82, 0.06));
+            border: 1px solid rgba(47, 138, 82, 0.18);
+            animation: pulse-glow 3.4s ease-in-out infinite;
+        }
+
+        .status.offline {
+            background: linear-gradient(180deg, rgba(255, 140, 140, 0.14), rgba(255, 140, 140, 0.06));
+            border-color: rgba(255, 140, 140, 0.25);
+        }
+
+        .status-value {
+            margin: 0;
+            color: var(--green-950);
+            font-size: 1.02rem;
+            font-weight: 800;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .summary {
+            padding: 12px;
+            border-radius: 14px;
+            background: var(--green-100);
+            border: 1px solid rgba(47, 138, 82, 0.12);
+        }
+
+        .summary span {
+            display: block;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+
+        .summary strong {
+            color: var(--green-900);
+            font-size: 1rem;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1.35fr 0.65fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .title {
+            margin: 0 0 6px;
+            color: var(--green-950);
+            font-size: 1.3rem;
+        }
+
+        .sub {
+            margin: 0 0 16px;
+            line-height: 1.65;
+        }
+
+        form {
+            display: grid;
+            gap: 14px;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+        }
+
+        .field label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--green-900);
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            padding: 12px 13px;
+            border-radius: 13px;
+            border: 1px solid rgba(20, 48, 31, 0.14);
+            background: var(--white);
+            color: var(--green-950);
+            font: inherit;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: rgba(47, 138, 82, 0.9);
+            box-shadow: 0 0 0 4px rgba(47, 138, 82, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .button {
+            border: none;
+            border-radius: 14px;
+            padding: 12px 18px;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            color: var(--white);
+            background: linear-gradient(135deg, var(--green-700), var(--green-600));
+            box-shadow: 0 14px 28px rgba(47, 138, 82, 0.24);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .button::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+            transform: translateX(-120%);
+            transition: transform 0.6s ease;
+        }
+
+        .button:hover::after {
+            transform: translateX(120%);
+        }
+
+        .button.loading {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+
+        .button.loading .button-label {
+            opacity: 0;
+        }
+
+        .button-spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-top-color: var(--white);
+            animation: spin 0.75s linear infinite;
+        }
+
+        .button.loading .button-spinner {
+            display: inline-block;
+        }
+
+        .button.loading::after {
+            display: none;
+        }
+
+        .hint {
+            font-size: 0.9rem;
+        }
+
+        .result-box {
+            border-radius: 18px;
+            padding: 18px;
+            background: linear-gradient(180deg, rgba(47, 138, 82, 0.08), rgba(47, 138, 82, 0.03));
+            border: 1px solid rgba(47, 138, 82, 0.14);
+            animation: float-soft 4.6s ease-in-out infinite;
+        }
+
+        .result-label {
+            margin: 0 0 8px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 0.74rem;
+        }
+
+        .result-value {
+            margin: 0;
+            color: var(--green-950);
+            line-height: 1;
+            font-size: clamp(2.5rem, 6vw, 4.2rem);
+            letter-spacing: -0.05em;
+        }
+
+        .note {
+            margin-top: 10px;
+            line-height: 1.65;
+            font-size: 0.94rem;
+        }
+
+        .error {
+            margin: 0 0 12px;
+            border-radius: 13px;
+            padding: 12px 13px;
+            background: rgba(255, 140, 140, 0.1);
+            border: 1px solid rgba(255, 140, 140, 0.26);
+            color: #8f2c2c;
+        }
+
+        .meta {
+            list-style: none;
+            margin: 14px 0 0;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .meta li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: #f6fbf7;
+            border: 1px solid rgba(47, 138, 82, 0.08);
+        }
+
+        .meta strong {
+            color: var(--green-950);
+            text-align: right;
+        }
+
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: min(340px, calc(100vw - 24px));
+            background: rgba(248, 252, 249, 0.98);
+            border-right: 1px solid var(--border);
+            box-shadow: 18px 0 50px rgba(11, 45, 26, 0.16);
+            transform: translateX(-105%);
+            transition: transform 0.28s ease;
+            z-index: 40;
+            padding: 18px;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-head {
+            display: flex;
+            align-items: start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .sidebar-head h2 {
+            margin: 0 0 4px;
+            color: var(--green-950);
+            font-size: 1.15rem;
+        }
+
+        .sidebar-copy {
+            margin: 0;
+            line-height: 1.6;
+            font-size: 0.92rem;
+        }
+
+        .sidebar-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .sidebar-list li {
+            border-radius: 15px;
+            padding: 12px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 20px rgba(11, 45, 26, 0.06);
+        }
+
+        .sidebar-list strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--green-900);
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            z-index: 35;
+        }
+
+        .sidebar-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar-note {
+            margin-top: 14px;
+            border-radius: 14px;
+            padding: 12px;
+            background: rgba(47, 138, 82, 0.08);
+            border: 1px solid rgba(47, 138, 82, 0.12);
+            color: var(--green-900);
+            line-height: 1.6;
+            font-size: 0.92rem;
+        }
+
+        .close-button {
+            margin-top: 2px;
+        }
+
+        .sidebar-toggle-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .sidebar-mini {
+            border-radius: 16px;
+            padding: 12px;
+            background: var(--green-100);
+            border: 1px solid rgba(47, 138, 82, 0.12);
+            margin-bottom: 10px;
+        }
+
+        .sidebar-mini span {
+            display: block;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+            color: var(--muted);
+        }
+
+        .sidebar-mini strong {
+            color: var(--green-900);
+        }
+
+        .hero-main,
+        .hero-side,
+        .form-card,
+        .result-card {
+            opacity: 0;
+            transform: translateY(16px);
+            animation-fill-mode: forwards;
+        }
+
+        .hero-main { animation-name: reveal-up; animation-duration: 0.75s; }
+        .hero-side { animation-name: reveal-up; animation-duration: 0.8s; }
+        .form-card { animation-name: reveal-up; animation-duration: 0.84s; animation-delay: 0.12s; }
+        .result-card { animation-name: reveal-up; animation-duration: 0.88s; animation-delay: 0.18s; }
+
+        @keyframes rise-in {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes reveal-up {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(47, 138, 82, 0.18); }
+            50% { box-shadow: 0 0 0 10px rgba(47, 138, 82, 0); }
+        }
+
+        @keyframes float-soft {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-12px, -10px); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+
+            .hero-main,
+            .hero-side,
+            .form-card,
+            .result-card {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        @media (max-width: 980px) {
+            .hero,
+            .content,
+            .fields,
+            .chips,
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page {
+                width: min(100% - 16px, 1160px);
+            }
+        }
+
+        @media (max-width: 760px) {
+            .topbar {
+                padding: 12px;
+            }
+
+            .hero-main,
+            .hero-side,
+            .form-card,
+            .result-card {
+                padding: 18px;
+                border-radius: 18px;
+            }
+
+            h1 {
+                font-size: 2.02rem;
+            }
+
+            .chips {
+                gap: 8px;
+            }
+
+            .chip,
+            .summary,
+            .meta li {
+                text-align: left;
+            }
+
+            .sidebar {
+                width: min(100vw - 16px, 340px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-hidden="true">
+        <div class="sidebar-head">
+            <div>
+                <h2>Used terms</h2>
+                <p class="sidebar-copy">Tap the nav icon to review the match terms used by the model.</p>
+            </div>
+            <button class="icon-button close-button" type="button" id="closeSidebar" aria-label="Close sidebar">
+                ✕
+            </button>
+        </div>
+
+        <div class="sidebar-mini">
+            <span>Model</span>
+            <strong>Random Forest regression</strong>
+        </div>
+
+        <ul class="sidebar-list">
+            <li>
+                <strong>Venue</strong>
+                Ground where the match is being played.
+            </li>
+            <li>
+                <strong>Batting team</strong>
+                Side currently batting first and building the innings.
+            </li>
+            <li>
+                <strong>Opposition</strong>
+                Bowling side facing the batting team.
+            </li>
+            <li>
+                <strong>Over number</strong>
+                Current completed over in the innings.
+            </li>
+            <li>
+                <strong>Ball number</strong>
+                Ball count inside the current over.
+            </li>
+            <li>
+                <strong>Current runs</strong>
+                Runs scored so far at this match state.
+            </li>
+            <li>
+                <strong>Run rate</strong>
+                Runs scored per over up to this point.
+            </li>
+            <li>
+                <strong>Wickets left</strong>
+                Batting wickets remaining in hand.
+            </li>
+            <li>
+                <strong>Runs till 5 overs</strong>
+                Runs accumulated by the end of the powerplay checkpoint.
+            </li>
+        </ul>
+
+        <div class="sidebar-note">
+            Keep this panel compact in production. It is designed as a quick reference, not a training guide.
+        </div>
+    </aside>
+
+    <main class="page">
+        <header class="topbar card">
+            <div class="brand">
+                <div class="brand-mark">P</div>
+                <div class="brand-text">
+                    <strong>PSL Score Predictor</strong>
+                    <span>Small-scale production dashboard</span>
+                </div>
+            </div>
+
+            <div class="sidebar-toggle-row">
+                <button class="icon-button" type="button" id="openSidebar" aria-label="Open terms sidebar">
+                    <span class="hamburger" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <section class="hero">
+            <article class="card hero-main">
+                <span class="badge">PSL first innings predictor</span>
+                <h1>Predict the final score from live match context.</h1>
+                <p>
+                    A compact production-style Flask frontend with a single prediction flow. Use the nav icon
+                    to open the glossary sidebar when you need a quick explanation of the model inputs.
+                </p>
+                <div class="chips">
+                    <div class="chip"><strong>Model:</strong> Random Forest</div>
+                    <div class="chip"><strong>Inputs:</strong> 9 features</div>
+                    <div class="chip"><strong>Layout:</strong> Sidebar glossary</div>
+                </div>
+            </article>
+
+            <aside class="card hero-side">
+                <div class="status {% if not model_ready %}offline{% endif %}">
+                    <span class="status-label">Model status</span>
+                    <p class="status-value">{% if model_ready %}Ready for predictions{% else %}Model not available{% endif %}</p>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="summary"><span>Venues</span><strong>{{ venue_choices|length }}</strong></div>
+                    <div class="summary"><span>Teams</span><strong>{{ team_choices|length }}</strong></div>
+                    <div class="summary"><span>Opponents</span><strong>{{ opposition_choices|length }}</strong></div>
+                    <div class="summary"><span>Rows</span><strong>{{ dataset_rows }}</strong></div>
+                </div>
+            </aside>
+        </section>
+
+        <section class="content">
+            <article class="card form-card">
+                <h2 class="title">Match inputs</h2>
+                <p class="sub">Fields match the same preprocessing pipeline used by the trained model.</p>
+
+                <form method="post" action="/" id="predictionForm">
+                    <div class="fields">
+                        <div class="field">
+                            <label for="venue">Venue</label>
+                            <select id="venue" name="venue" required>
+                                {% if venue_choices %}
+                                    {% for venue in venue_choices %}
+                                        <option value="{{ venue }}" {% if form_values.venue == venue %}selected{% endif %}>{{ venue }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="">No venue data found</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="team">Batting team</label>
+                            <select id="team" name="team" required>
+                                {% if team_choices %}
+                                    {% for team in team_choices %}
+                                        <option value="{{ team }}" {% if form_values.team == team %}selected{% endif %}>{{ team }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="">No team data found</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="opposition">Opposition</label>
+                            <select id="opposition" name="opposition" required>
+                                {% if opposition_choices %}
+                                    {% for opponent in opposition_choices %}
+                                        <option value="{{ opponent }}" {% if form_values.opposition == opponent %}selected{% endif %}>{{ opponent }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="">No opposition data found</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="fields">
+                        <div class="field">
+                            <label for="over_number">Over number</label>
+                            <input id="over_number" name="over_number" type="number" min="0" max="20" step="1" value="{{ form_values.over_number }}" required>
+                        </div>
+                        <div class="field">
+                            <label for="ball_number">Ball number</label>
+                            <input id="ball_number" name="ball_number" type="number" min="1" max="6" step="1" value="{{ form_values.ball_number }}" required>
+                        </div>
+                        <div class="field">
+                            <label for="current_run">Current runs</label>
+                            <input id="current_run" name="current_run" type="number" min="0" step="1" value="{{ form_values.current_run }}" required>
+                        </div>
+                    </div>
+
+                    <div class="fields">
+                        <div class="field">
+                            <label for="run_rate">Run rate</label>
+                            <input id="run_rate" name="run_rate" type="number" min="0" step="0.01" value="{{ form_values.run_rate }}" required>
+                        </div>
+                        <div class="field">
+                            <label for="wickets_left">Wickets left</label>
+                            <input id="wickets_left" name="wickets_left" type="number" min="0" max="10" step="1" value="{{ form_values.wickets_left }}" required>
+                        </div>
+                        <div class="field">
+                            <label for="runs_till_5_over">Runs till 5 overs</label>
+                            <input id="runs_till_5_over" name="runs_till_5_over" type="number" min="0" step="1" value="{{ form_values.runs_till_5_over }}" required>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button class="button" type="submit" id="predictButton">
+                            <span class="button-spinner" aria-hidden="true"></span>
+                            <span class="button-label">Predict final score</span>
+                        </button>
+                        <span class="hint">Submit once to generate a forecast.</span>
+                    </div>
+                </form>
+            </article>
+
+            <aside class="card result-card">
+                <h2 class="title">Prediction</h2>
+                <p class="sub">One result panel, ready for a production handoff.</p>
+
+                {% if error %}
+                    <div class="error">{{ error }}</div>
+                {% endif %}
+
+                <div class="result-box">
+                    <p class="result-label">Projected first innings total</p>
+                    <p class="result-value">{% if prediction is not none %}{{ prediction }}{% else %}--{% endif %}</p>
+                    <p class="note">
+                        {% if prediction is not none %}
+                            The model predicts the batting side will finish around this score.
+                        {% else %}
+                            Fill in the match state and submit to see the estimate here.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <ul class="meta">
+                    <li><span>Venue</span><strong>{{ form_values.venue }}</strong></li>
+                    <li><span>Batting team</span><strong>{{ form_values.team }}</strong></li>
+                    <li><span>Opposition</span><strong>{{ form_values.opposition }}</strong></li>
+                    <li><span>Over / ball</span><strong>{{ form_values.over_number }}.{{ form_values.ball_number }}</strong></li>
+                </ul>
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        const sidebar = document.getElementById("sidebar");
+        const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+        const openSidebar = document.getElementById("openSidebar");
+        const closeSidebar = document.getElementById("closeSidebar");
+        const predictionForm = document.getElementById("predictionForm");
+        const predictButton = document.getElementById("predictButton");
+
+        function setSidebar(open) {
+            sidebar.classList.toggle("open", open);
+            sidebarBackdrop.classList.toggle("open", open);
+            sidebar.setAttribute("aria-hidden", String(!open));
+        }
+
+        if (openSidebar) {
+            openSidebar.addEventListener("click", () => setSidebar(true));
+        }
+
+        if (closeSidebar) {
+            closeSidebar.addEventListener("click", () => setSidebar(false));
+        }
+
+        if (sidebarBackdrop) {
+            sidebarBackdrop.addEventListener("click", () => setSidebar(false));
+        }
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                setSidebar(false);
+            }
+        });
+
+        if (predictionForm && predictButton) {
+            predictionForm.addEventListener("submit", () => {
+                predictButton.classList.add("loading");
+                predictButton.disabled = true;
+                predictButton.setAttribute("aria-busy", "true");
+                const label = predictButton.querySelector(".button-label");
+                if (label) {
+                    label.textContent = "Predicting...";
+                }
+            });
+        }
+    </script>
+</body>
+</html>
